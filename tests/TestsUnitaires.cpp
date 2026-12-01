@@ -8,65 +8,56 @@
 
 namespace {
 
-void afficher(const Grille& grille, std::ostream& sortie) {
-    for (int l = 0; l < grille.nbLignes(); ++l) {
+// Chiffre d'une case, comme dans les fichiers : 0, 1, 2 ou 3.
+int code(const Cellule& cellule) {
+    return (cellule.estObstacle() ? 2 : 0) + (cellule.estVivante() ? 1 : 0);
+}
+
+void afficherGrille(const Grille& grille, std::ostream& sortie) {
+    for (int l = 0; l < grille.getNbLignes(); ++l) {
         sortie << "    ";
-        for (int c = 0; c < grille.nbColonnes(); ++c) {
-            sortie << grille.cellule(l, c).etat().code() << (c + 1 < grille.nbColonnes() ? " " : "");
+        for (int c = 0; c < grille.getNbColonnes(); ++c) {
+            sortie << code(grille.getCellule(l, c)) << ' ';
         }
         sortie << '\n';
     }
 }
 
-// Observateur de test : compte les notifications reçues.
-class ObservateurCompteur : public ObservateurJeu {
+// Affichage de test : compte combien de fois le Jeu l'a prévenu.
+class AffichageCompteur : public Affichage {
 public:
-    void surIteration(const Grille&, int iteration) override {
-        ++nbNotifications;
+    void afficher(const Grille&, int iteration) override {
+        ++nbAppels;
         derniereIteration = iteration;
     }
-    void surFin(const Grille&, int, RaisonArret raison) override { raisonFin = raison; }
-
-    int nbNotifications = 0;
+    int nbAppels = 0;
     int derniereIteration = -1;
-    RaisonArret raisonFin = RaisonArret::EnCours;
 };
 
-std::shared_ptr<const Topologie> torique() { return std::make_shared<TopologieTorique>(); }
+// Une autre règle, définie seulement ici, pour prouver qu'on peut changer
+// de règle sans toucher au moteur : HighLife (naissance avec 3 ou 6).
+class RegleHighLife : public Regle {
+public:
+    bool nait(int n) const override { return n == 3 || n == 6; }
+    bool survit(int n) const override { return n == 2 || n == 3; }
+};
 
 // ---------------------------------------------------------------- tests
 
 bool testBlocStable() {
-    const Grille bloc = grilleDepuisLignes({
-        "0000",
-        "0110",
-        "0110",
-        "0000",
-    });
+    const Grille bloc = grilleDepuisLignes({"0000", "0110", "0110", "0000"});
     return verifierGrilleApresIterations(bloc, bloc, 10);
 }
 
 bool testClignotantPeriode2() {
-    const Grille horizontal = grilleDepuisLignes({
-        "00000",
-        "00000",
-        "01110",
-        "00000",
-        "00000",
-    });
-    const Grille vertical = grilleDepuisLignes({
-        "00000",
-        "00100",
-        "00100",
-        "00100",
-        "00000",
-    });
+    const Grille horizontal = grilleDepuisLignes({"00000", "00000", "01110", "00000", "00000"});
+    const Grille vertical = grilleDepuisLignes({"00000", "00100", "00100", "00100", "00000"});
     return verifierGrilleApresIterations(horizontal, vertical, 1) &&
            verifierGrilleApresIterations(horizontal, horizontal, 2) &&
            verifierGrilleApresIterations(horizontal, vertical, 51);
 }
 
-// Exemple de l'énoncé : un planeur qui se décale d'une case en diagonale
+// Exemple de l'énoncé : le planeur se décale d'une case en diagonale
 // toutes les 4 itérations.
 bool testPlaneurEnonce() {
     const Grille initiale = grilleDepuisLignes({
@@ -86,8 +77,8 @@ bool testPlaneurEnonce() {
     return verifierGrilleApresIterations(initiale, apres4, 4);
 }
 
-// En grille bornée, le planeur s'écrase contre le bord du bas et finit en
-// bloc, stable dès l'itération 11 (le jeu doit alors s'arrêter tout seul).
+// En grille bornée, le planeur s'écrase contre le bord du bas et devient un
+// bloc, stable dès l'itération 11 : le jeu doit s'arrêter tout seul.
 bool testPlaneurBordFinitEnBloc() {
     const Grille initiale = grilleDepuisLignes({
         "0 0 1 0 0 0 0 0 0 0",
@@ -105,8 +96,8 @@ bool testPlaneurBordFinitEnBloc() {
     });
     Jeu jeu(initiale, std::make_unique<RegleConway>(), 100);
     jeu.executer();
-    return verifierGrilleApresIterations(initiale, bloc, 100) &&
-           jeu.raisonArret() == RaisonArret::Stable && jeu.iteration() == 11;
+    return verifierGrilleApresIterations(initiale, bloc, 100) && jeu.estTermine() &&
+           jeu.getIteration() == 11;
 }
 
 bool testCelluleIsoleeMeurt() {
@@ -121,154 +112,132 @@ bool testNaissanceAvecTroisVoisines() {
     return verifierGrilleApresIterations(initiale, attendue, 1);
 }
 
+// Bonus torique : la case (0,0) a pour voisines (3,3) et (0,3) via les bords.
+bool testVoisinageTorique() {
+    const Grille torique = grilleDepuisLignes({"1001", "0000", "0000", "0001"}, true);
+    const Grille bornee = grilleDepuisLignes({"1001", "0000", "0000", "0001"}, false);
+    return torique.compterVoisinesVivantes(0, 0) == 2 && bornee.compterVoisinesVivantes(0, 0) == 0;
+}
+
 // Bonus torique : en 5x5, le planeur fait le tour de la grille en
 // 4 x 5 = 20 itérations et revient exactement à sa position de départ.
 bool testPlaneurToriqueRevientAuDepart() {
-    const std::vector<std::string> lignes = {
-        "01000",
-        "00100",
-        "11100",
-        "00000",
-        "00000",
-    };
-    const Grille initiale = grilleDepuisLignes(lignes, torique());
+    const Grille initiale = grilleDepuisLignes({"01000", "00100", "11100", "00000", "00000"}, true);
     return verifierGrilleApresIterations(initiale, initiale, 20);
 }
 
-bool testVoisinageTorique() {
-    Grille g(4, 4, torique());
-    g.definirEtat(0, 0, EtatVivant::instance());
-    g.definirEtat(3, 3, EtatVivant::instance());
-    g.definirEtat(0, 3, EtatVivant::instance());
-    // (0,0) a pour voisines (3,3) et (0,3) via les bords.
-    Grille b(4, 4);
-    b.definirEtat(0, 0, EtatVivant::instance());
-    b.definirEtat(3, 3, EtatVivant::instance());
-    b.definirEtat(0, 3, EtatVivant::instance());
-    return g.compterVoisinesVivantes(0, 0) == 2 && b.compterVoisinesVivantes(0, 0) == 0;
-}
-
-// Bonus obstacles : un obstacle mort entouré de 3 vivantes ne naît pas,
-// un obstacle vivant isolé ne meurt pas.
+// Bonus obstacles : l'obstacle mort (2) entouré de 3 vivantes ne naît pas,
+// l'obstacle vivant isolé (3) ne meurt pas.
 bool testObstaclesNeChangentPas() {
-    const Grille initiale = grilleDepuisLignes({
-        "11000",
-        "12000",
-        "00000",
-        "00030",
-        "00000",
-    });
-    // Le coin forme un bloc avec l'obstacle mort... qui reste mort : les 3
-    // vivantes ont chacune 2 voisines vivantes et survivent.
+    const Grille initiale = grilleDepuisLignes({"11000", "12000", "00000", "00030", "00000"});
     return verifierGrilleApresIterations(initiale, initiale, 5);
 }
 
 // Un obstacle vivant compte comme une voisine vivante.
 bool testObstacleVivantCompteCommeVoisine() {
-    // (2,1) a trois voisines vivantes : les deux obstacles vivants et (2,0),
-    // donc elle naît. (2,0) a deux voisines vivantes (les obstacles), donc
-    // elle survit. Les obstacles, eux, ne bougent pas.
-    const Grille initiale = grilleDepuisLignes({
-        "000",
-        "330",
-        "100",
-    });
-    const Grille attendue = grilleDepuisLignes({
-        "000",
-        "330",
-        "110",
-    });
+    const Grille initiale = grilleDepuisLignes({"000", "330", "100"});
+    const Grille attendue = grilleDepuisLignes({"000", "330", "110"});
     return verifierGrilleApresIterations(initiale, attendue, 1);
 }
 
 bool testArretSurGrilleStable() {
     const Grille bloc = grilleDepuisLignes({"0000", "0110", "0110", "0000"});
     Jeu jeu(bloc, std::make_unique<RegleConway>(), 50);
-    ObservateurCompteur obs;
-    jeu.ajouterObservateur(obs);
+    AffichageCompteur affichage;
+    jeu.ajouterAffichage(affichage);
     jeu.executer();
-    // Seul l'état initial est notifié, puis arrêt immédiat car stable.
-    return jeu.raisonArret() == RaisonArret::Stable && jeu.iteration() == 0 &&
-           obs.nbNotifications == 1 && obs.raisonFin == RaisonArret::Stable;
+    // Seul l'état initial est affiché, puis arrêt immédiat car stable.
+    return jeu.estTermine() && jeu.getIteration() == 0 && affichage.nbAppels == 1;
 }
 
-bool testArretSurIterationsMax() {
+bool testArretSurIterationMax() {
     const Grille clignotant = grilleDepuisLignes({"000", "111", "000"});
     Jeu jeu(clignotant, std::make_unique<RegleConway>(), 7);
-    ObservateurCompteur obs;
-    jeu.ajouterObservateur(obs);
+    AffichageCompteur affichage;
+    jeu.ajouterAffichage(affichage);
     jeu.executer();
-    // Etat initial + 7 itérations = 8 notifications.
-    return jeu.raisonArret() == RaisonArret::IterationsMax && jeu.iteration() == 7 &&
-           obs.nbNotifications == 8 && obs.derniereIteration == 7 && !jeu.iterer();
+    // Etat initial + 7 itérations = 8 affichages.
+    return jeu.estTermine() && jeu.getIteration() == 7 && affichage.nbAppels == 8 &&
+           affichage.derniereIteration == 7 && !jeu.iterer();
 }
 
-bool testReglePersonnalisee() {
-    // HighLife : une cellule morte avec 6 voisines naît (impossible avec Conway).
+// Changer de règle sans modifier le moteur : avec HighLife, une cellule
+// morte entourée de 6 vivantes naît ; avec Conway, non.
+bool testAutreRegle() {
     const Grille initiale = grilleDepuisLignes({"111", "101", "100"});
     Jeu conway(initiale, std::make_unique<RegleConway>(), 1);
     Jeu highLife(initiale, std::make_unique<RegleHighLife>(), 1);
     conway.iterer();
     highLife.iterer();
-    return !conway.grille().estVivante(1, 1) && highLife.grille().estVivante(1, 1) &&
-           RegleConway().nom() == "Conway (B3/S23)" &&
-           RegleNaissanceSurvie({3, 6}, {2, 3}).nom() == "B36/S23";
+    return !conway.getGrille().getCellule(1, 1).estVivante() &&
+           highLife.getGrille().getCellule(1, 1).estVivante();
 }
 
 bool testRobustesse() {
-    int erreursAttendues = 0;
-    try { Grille(0, 5); } catch (const std::invalid_argument&) { ++erreursAttendues; }
-    try { Grille(3, 3).cellule(3, 0); } catch (const std::out_of_range&) { ++erreursAttendues; }
-    try { EtatCellule::depuisCode(7); } catch (const std::invalid_argument&) { ++erreursAttendues; }
-    try { RegleNaissanceSurvie({9}, {}); } catch (const std::invalid_argument&) { ++erreursAttendues; }
-    try { Jeu(Grille(2, 2), nullptr, 1); } catch (const std::invalid_argument&) { ++erreursAttendues; }
-    try { grilleDepuisLignes({"010", "01"}); } catch (const std::invalid_argument&) { ++erreursAttendues; }
-    return erreursAttendues == 6;
+    int erreursDetectees = 0;
+    try { Grille(0, 5); } catch (const std::invalid_argument&) { ++erreursDetectees; }
+    try { Grille(3, 3).getCellule(3, 0); } catch (const std::out_of_range&) { ++erreursDetectees; }
+    try { Jeu(Grille(2, 2), nullptr, 1); } catch (const std::invalid_argument&) { ++erreursDetectees; }
+    try { Jeu(Grille(2, 2), std::make_unique<RegleConway>(), -1); } catch (const std::invalid_argument&) { ++erreursDetectees; }
+    try { grilleDepuisLignes({"010", "01"}); } catch (const std::invalid_argument&) { ++erreursDetectees; }
+    try { grilleDepuisLignes({"070"}); } catch (const std::invalid_argument&) { ++erreursDetectees; }
+    return erreursDetectees == 6;
 }
 
 }  // namespace
 
-Grille grilleDepuisLignes(const std::vector<std::string>& lignes,
-                          std::shared_ptr<const Topologie> topologie) {
-    std::vector<std::vector<int>> codes;
+Grille grilleDepuisLignes(const std::vector<std::string>& lignes, bool torique) {
+    std::vector<std::string> chiffres;
     for (const std::string& ligne : lignes) {
-        std::vector<int> rangee;
+        std::string rangee;
         for (char caractere : ligne) {
             if (caractere == ' ') continue;
-            if (caractere < '0' || caractere > '9') {
+            if (caractere < '0' || caractere > '3') {
                 throw std::invalid_argument(std::string("Caractere invalide : ") + caractere);
             }
-            rangee.push_back(caractere - '0');
+            rangee += caractere;
         }
-        if (!codes.empty() && rangee.size() != codes.front().size()) {
+        if (!chiffres.empty() && rangee.size() != chiffres.front().size()) {
             throw std::invalid_argument("Toutes les lignes doivent avoir la meme longueur");
         }
-        codes.push_back(rangee);
+        chiffres.push_back(rangee);
     }
-    if (codes.empty() || codes.front().empty()) {
+    if (chiffres.empty() || chiffres.front().empty()) {
         throw std::invalid_argument("Grille vide");
     }
 
-    Grille grille(static_cast<int>(codes.size()), static_cast<int>(codes.front().size()),
-                  std::move(topologie));
-    for (int l = 0; l < grille.nbLignes(); ++l) {
-        for (int c = 0; c < grille.nbColonnes(); ++c) {
-            grille.definirEtat(l, c, EtatCellule::depuisCode(codes[l][c]));
+    Grille grille(static_cast<int>(chiffres.size()), static_cast<int>(chiffres.front().size()), torique);
+    for (int l = 0; l < grille.getNbLignes(); ++l) {
+        for (int c = 0; c < grille.getNbColonnes(); ++c) {
+            const int code = chiffres[l][c] - '0';  // '2' - '0' = 2
+            Cellule& cellule = grille.getCellule(l, c);
+            if (code == 1 || code == 3) cellule.setEtat(EtatVivant::instance());
+            cellule.setObstacle(code >= 2);
         }
     }
     return grille;
+}
+
+bool grillesIdentiques(const Grille& a, const Grille& b) {
+    if (a.getNbLignes() != b.getNbLignes() || a.getNbColonnes() != b.getNbColonnes()) return false;
+    for (int l = 0; l < a.getNbLignes(); ++l) {
+        for (int c = 0; c < a.getNbColonnes(); ++c) {
+            if (code(a.getCellule(l, c)) != code(b.getCellule(l, c))) return false;
+        }
+    }
+    return true;
 }
 
 bool verifierGrilleApresIterations(const Grille& initiale, const Grille& attendue,
                                    int nbIterations, std::unique_ptr<Regle> regle) {
     Jeu jeu(initiale, std::move(regle), nbIterations);
     jeu.executer();
-    if (jeu.grille() == attendue) return true;
+    if (grillesIdentiques(jeu.getGrille(), attendue)) return true;
 
-    std::cerr << "  Grille obtenue apres " << jeu.iteration() << " iteration(s) :\n";
-    afficher(jeu.grille(), std::cerr);
+    std::cerr << "  Grille obtenue apres " << jeu.getIteration() << " iteration(s) :\n";
+    afficherGrille(jeu.getGrille(), std::cerr);
     std::cerr << "  Grille attendue apres " << nbIterations << " iteration(s) :\n";
-    afficher(attendue, std::cerr);
+    afficherGrille(attendue, std::cerr);
     return false;
 }
 
@@ -285,8 +254,8 @@ int lancerTestsUnitaires() {
         {"Bonus obstacles : ne changent pas", testObstaclesNeChangentPas},
         {"Bonus obstacles : obstacle vivant compte", testObstacleVivantCompteCommeVoisine},
         {"Arret quand la grille est stable", testArretSurGrilleStable},
-        {"Arret au nombre max d'iterations", testArretSurIterationsMax},
-        {"Regle personnalisee (HighLife)", testReglePersonnalisee},
+        {"Arret au nombre max d'iterations", testArretSurIterationMax},
+        {"Changer de regle sans toucher au moteur", testAutreRegle},
         {"Robustesse (erreurs detectees)", testRobustesse},
     };
 

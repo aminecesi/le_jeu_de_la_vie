@@ -1,63 +1,49 @@
 #include "Jeu.h"
 
 #include <stdexcept>
+#include <utility>
 
-Jeu::Jeu(Grille grille, std::unique_ptr<Regle> regle, int iterationsMax)
-    : grille_(std::move(grille)), regle_(std::move(regle)), iterationsMax_(iterationsMax) {
+Jeu::Jeu(Grille grille, std::unique_ptr<Regle> regle, int iterationMax)
+    : grille_(std::move(grille)), regle_(std::move(regle)), iterationMax_(iterationMax) {
     if (!regle_) {
         throw std::invalid_argument("Le jeu a besoin d'une regle");
     }
-    if (iterationsMax_ < SANS_LIMITE) {
-        throw std::invalid_argument("Nombre d'iterations maximal invalide");
-    }
-    if (iterationsMax_ == 0) {
-        raisonArret_ = RaisonArret::IterationsMax;
+    if (iterationMax_ < 0) {
+        throw std::invalid_argument("Le nombre maximal d'iterations ne peut pas etre negatif");
     }
 }
 
-void Jeu::ajouterObservateur(ObservateurJeu& observateur) {
-    observateurs_.push_back(&observateur);
+void Jeu::ajouterAffichage(Affichage& affichage) {
+    affichages_.push_back(&affichage);
 }
 
 bool Jeu::iterer() {
-    if (estTermine()) return false;
+    if (termine_) return false;
 
+    // La grille n'a pas changé : elle est stable, le jeu s'arrête.
     if (!grille_.evoluer(*regle_)) {
-        terminer(RaisonArret::Stable);
+        termine_ = true;
         return false;
     }
 
     ++iteration_;
-    notifierIteration();
+    afficher();
 
-    if (iterationsMax_ != SANS_LIMITE && iteration_ >= iterationsMax_) {
-        terminer(RaisonArret::IterationsMax);
+    // Nombre maximal d'itérations atteint (0 = pas de limite).
+    if (iterationMax_ > 0 && iteration_ >= iterationMax_) {
+        termine_ = true;
     }
     return true;
 }
 
 void Jeu::executer() {
-    if (iteration_ == 0) notifierIteration();  // état initial
+    if (iteration_ == 0) afficher();  // état initial
     while (iterer()) {
     }
 }
 
-void Jeu::definirEtat(int ligne, int colonne, const EtatCellule& etat) {
-    grille_.definirEtat(ligne, colonne, etat);
-    if (raisonArret_ == RaisonArret::Stable) {
-        raisonArret_ = RaisonArret::EnCours;
-    }
-}
-
-void Jeu::notifierIteration() const {
-    for (ObservateurJeu* observateur : observateurs_) {
-        observateur->surIteration(grille_, iteration_);
-    }
-}
-
-void Jeu::terminer(RaisonArret raison) {
-    raisonArret_ = raison;
-    for (ObservateurJeu* observateur : observateurs_) {
-        observateur->surFin(grille_, iteration_, raison);
+void Jeu::afficher() {
+    for (Affichage* affichage : affichages_) {
+        affichage->afficher(grille_, iteration_);
     }
 }
