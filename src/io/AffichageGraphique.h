@@ -5,7 +5,7 @@
 
 class Jeu;
 
-// Mode graphique (SFML 2.5 / 2.6). Seule classe du projet qui dépend de SFML.
+// Mode graphique (SFML 2.5, 2.6 ou 3). Seule classe du projet qui dépend de SFML.
 // - lancer(jeu) : boucle de la fenêtre (événements, cadence, dessin) ;
 // - afficher()  : appelée par le Jeu à chaque nouvelle génération.
 class AffichageGraphique : public Affichage {
