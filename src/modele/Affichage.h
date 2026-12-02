@@ -2,7 +2,7 @@
 
 class Grille;
 
-// Point de branchement pour la partie de Thibault.
+// Point de branchement pour les affichages (console et graphique).
 //   - AffichageConsole   : écrit la grille dans <entree>_out/<iteration>.txt
 //   - AffichageGraphique : dessine la grille dans une fenêtre SFML
 //
