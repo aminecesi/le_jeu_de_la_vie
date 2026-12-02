@@ -63,8 +63,3 @@ Les trois classes de `src/io/` se branchent sur le modèle uniquement par ses m�
 
 Tout compile sans avertissement en C++17 avec `g++ -Wall -Wextra -Wpedantic -Werror`. `make` produit `./jeu_de_la_vie` (avec SFML) ; `make tests` compile et lance les tests seuls, sans SFML. Le mode graphique n'est compilé que si `AVEC_SFML` est défini (le Makefile le fait).
 
-## 5. Si le jury pousse
-
-- **Efficacité** : un seul `std::vector` contigu, aucune allocation pendant les itérations, états partagés.
-- **Oscillateurs** : un clignotant ne devient jamais stable ; c'est le nombre maximal d'itérations qui arrête la simulation.
-- **Parallélisation (bonus non fait)** : la phase 1 est indépendante cellule par cellule, on pourrait la découper par lignes entre plusieurs threads.
