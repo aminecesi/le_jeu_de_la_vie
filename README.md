@@ -38,7 +38,7 @@ exemples/     fichiers d'entrée d'exemple (planeur.txt)
 
 ## Compiler
 
-Prérequis : g++ ≥ 9 (C++17), make, SFML 2.5 ou 2.6 (`sudo apt-get install libsfml-dev`).
+Prérequis : g++ ≥ 9 (C++17), make, SFML 2.5, 2.6 ou 3 (`sudo apt-get install libsfml-dev`).
 
 ```
 make            # programme complet : ./jeu_de_la_vie
