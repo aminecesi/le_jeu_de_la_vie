@@ -1,6 +1,6 @@
 # Guide : choix de conception
 
-Ce guide explique simplement pourquoi chaque classe existe et comment les deux parties du projet s'assemblent. Le détail complet (diagrammes, justification, tests) est dans le [dossier de conception](Projet_POO_Groupe_5.docx) ; les diagrammes sont dans [`diagrammes/`](diagrammes/README.md).
+Ce guide explique simplement pourquoi chaque classe existe et comment les deux parties du projet s'assemblent. Le détail complet (diagrammes, justification, tests) est dans le [dossier de conception](Livrable%201%20BLOC%202.docx) ; les diagrammes sont dans [`diagrammes/`](diagrammes/README.md).
 
 ## 1. Une phrase par classe
 

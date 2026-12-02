@@ -1,6 +1,6 @@
 # Diagrammes UML
 
-Ces diagrammes sont ceux du dossier de conception ([`../Projet_POO_Groupe_5.docx`](../Projet_POO_Groupe_5.docx)).
+Ces diagrammes sont ceux du dossier de conception ([`../Livrable 1 BLOC 2.docx`](../Livrable%201%20BLOC%202.docx)).
 Ils utilisent exactement les noms des classes et des méthodes du code.
 
 | Fichier | Diagramme |

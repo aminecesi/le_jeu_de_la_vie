@@ -9,7 +9,7 @@ Deux modes : **console** (chaque itération est écrite dans `<fichier>_out/`) e
 
 | Document | Contenu |
 |---|---|
-| [`docs/Projet_POO_Groupe_5.docx`](docs/Projet_POO_Groupe_5.docx) | Dossier de conception et de réalisation : diagrammes UML, choix POO, environnement, tests |
+| [`docs/Livrable 1 BLOC 2.docx`](docs/Livrable%201%20BLOC%202.docx) | Dossier de conception et de réalisation : diagrammes UML, choix POO, environnement, tests |
 | [`docs/Annexe_Code_source_Groupe_5.docx`](docs/Annexe_Code_source_Groupe_5.docx) | Annexe : code source complet, Makefile et README |
 | [`docs/diagrammes/`](docs/diagrammes/README.md) | Diagrammes de classes, de séquence et d'activité (PNG, SVG, sources Mermaid) |
 | [`docs/GUIDE.md`](docs/GUIDE.md) | Choix de conception expliqués simplement, préparation de l'oral |
