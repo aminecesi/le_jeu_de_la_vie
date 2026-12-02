@@ -1,0 +1,36 @@
+flowchart TB
+  S((" ")) --> ARG("Lire les arguments")
+  ARG --> D1{" "}
+  D1 -- "[--tests]" --> T("Lancer les 14 tests ;<br/>0 si tous réussis,<br/>1 sinon")
+  T --> FT(((" ")))
+  D1 -- "[fichier + mode]" --> L("Lire et valider le fichier<br/>LecteurFichier::lire")
+  D1 -- "[arguments<br/>invalides]" --> U("Afficher l'usage ;<br/>retourner 1")
+  U --> FU(((" ")))
+  L --> D2{" "}
+  D2 -- "[grille valide]" --> J("Créer le Jeu<br/>(grille, RegleConway, n)")
+  D2 -- "[fichier invalide]" --> ERR("Afficher l'erreur sur<br/>std::cerr, retourner 1")
+  ERR --> FE(((" ")))
+  J --> D3{" "}
+  D3 -- "[console]" --> C1("Créer &lt;nom&gt;_out,<br/>écrire 0.txt")
+  C1 --> MC{" "}
+  MC --> CG1("Calculer la génération<br/>suivante ⋔")
+  CG1 --> DC{" "}
+  DC -- "[nouvelle génération k]" --> CK("Écrire k.txt")
+  CK --> MC
+  DC -- "[grille stable<br/>ou n atteint]" --> OK1("Retourner 0")
+  OK1 --> F1(((" ")))
+  D3 -- "[graphique]" --> G1("Ouvrir la fenêtre,<br/>démarrer l'horloge")
+  G1 --> MG{" "}
+  MG --> DG{" "}
+  DG -- "[fenêtre ouverte]" --> EV("Traiter les événements :<br/>fermeture, ↑ ↓, Espace")
+  DG -- "[fenêtre fermée]" --> OK2("Retourner 0")
+  OK2 --> F2(((" ")))
+  EV --> DG2{" "}
+  DG2 -- "[pas en pause, non terminé,<br/>délai écoulé]" --> CG2("Calculer la génération<br/>suivante ⋔")
+  CG2 --> MD{" "}
+  DG2 -- "[sinon]" --> MD
+  MD --> DR("Dessiner la grille")
+  DR --> MG
+  style S fill:#222,stroke:#222
+  classDef fin fill:#222,stroke:#fff,stroke-width:4px
+  class FT,FU,FE,F1,F2 fin
