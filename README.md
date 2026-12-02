@@ -33,7 +33,7 @@ src/io/       entrées / sorties
 src/main.cpp  point d'entrée : arguments, création des objets, gestion des erreurs
 tests/        tests unitaires (grille attendue après n itérations)
 docs/         dossier de conception, annexe code, diagrammes UML, guide
-exemples/     fichiers d'entrée d'exemple (planeur.txt)
+exemples/     fichiers d'entrée d'exemple (planeur.txt, canon.txt)
 ```
 
 ## Compiler

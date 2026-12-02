@@ -18,7 +18,7 @@ void AffichageGraphique::lancer(Jeu& jeu) {
     // Agrandit les cases pour que la fenêtre fasse environ 800 x 600 pixels.
     // tailleCellule_ reste le minimum (utile pour les très grandes grilles).
     const int tailleAuto = std::min(800 / grille.getNbColonnes(), 600 / grille.getNbLignes());
-    tailleCellule_ = std::max(tailleCellule_, std::min(tailleAuto, 60));
+    tailleCellule_ = std::max(tailleCellule_, std::min(tailleAuto, 30));
     const unsigned largeur = static_cast<unsigned>(grille.getNbColonnes() * tailleCellule_);
     const unsigned hauteur = static_cast<unsigned>(grille.getNbLignes() * tailleCellule_);
 #if SFML_VERSION_MAJOR >= 3
@@ -26,6 +26,14 @@ void AffichageGraphique::lancer(Jeu& jeu) {
 #else
     fenetre_.create(sf::VideoMode(largeur, hauteur), "Jeu de la vie");
 #endif
+    // Place la fenêtre au centre de l'écran.
+#if SFML_VERSION_MAJOR >= 3
+    const sf::Vector2u ecran = sf::VideoMode::getDesktopMode().size;
+#else
+    const sf::Vector2u ecran(sf::VideoMode::getDesktopMode().width, sf::VideoMode::getDesktopMode().height);
+#endif
+    fenetre_.setPosition(sf::Vector2i(std::max(0, (static_cast<int>(ecran.x) - static_cast<int>(largeur)) / 2),
+                                      std::max(0, (static_cast<int>(ecran.y) - static_cast<int>(hauteur)) / 2)));
     fenetre_.setFramerateLimit(60);
     afficher(grille, jeu.getIteration());
     horloge_.restart();
