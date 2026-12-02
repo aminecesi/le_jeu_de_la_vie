@@ -1,0 +1,29 @@
+sequenceDiagram
+  actor U as Utilisateur
+  participant M as main()
+  participant L as lecteur : LecteurFichier
+  U->>M: ./jeu_de_la_vie planeur.txt console 20
+  M->>+L: lire(chemin, torique)
+  break fichier introuvable ou mal formé
+    L-->>M: throw runtime_error
+  end
+  create participant G as grille : Grille
+  L->>G: Grille(nbLignes, nbColonnes, torique)
+  loop chaque case (l, c)
+    L->>G: getCellule(l, c) puis setEtat(), setObstacle()
+  end
+  L-->>-M: grille valide
+  create participant J as jeu : Jeu
+  M->>J: Jeu(move(grille), RegleConway, n)
+  opt mode console
+    M->>M: create_directories(nom + "_out")
+  end
+  create participant A as affichage : Affichage
+  M->>A: AffichageConsole(dossier) ou AffichageGraphique(10, 100)
+  M->>J: ajouterAffichage(affichage)
+  alt mode console
+    M->>J: executer()
+  else mode graphique
+    M->>A: lancer(jeu)
+  end
+  Note over M,A: détail des deux modes : séquence 3. Toute exception est attrapée dans main() (std::cerr, return 1).

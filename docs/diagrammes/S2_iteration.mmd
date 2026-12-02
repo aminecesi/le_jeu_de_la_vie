@@ -1,0 +1,45 @@
+sequenceDiagram
+  participant A as appelant
+  participant J as jeu : Jeu
+  participant G as grille : Grille
+  participant C as cellule : Cellule
+  participant E as etat : EtatCellule
+  participant R as regle : Regle
+  participant F as aff : Affichage
+  A->>+J: iterer()
+  break termine
+    J-->>A: false
+  end
+  J->>+G: evoluer(*regle)
+  loop phase 1 : chaque cellule (l, c)
+    G->>G: n = compterVoisinesVivantes(l, c)
+    G->>+C: calculerProchainEtat(regle, n)
+    opt cellule non obstacle
+      C->>+E: evoluer(regle, n)
+      alt EtatVivant
+        E->>R: survit(n)
+      else EtatMort
+        E->>R: nait(n)
+      end
+      E-->>-C: EtatVivant ou EtatMort
+    end
+    C-->>-G: prochainEtat mémorisé
+  end
+  loop phase 2 : chaque cellule
+    G->>C: appliquerProchainEtat()
+    C-->>G: change
+  end
+  G-->>-J: aChange
+  alt aChange = false (grille stable)
+    J->>J: termine = true
+    J-->>A: false
+  else nouvelle génération
+    J->>J: ++iteration
+    loop chaque affichage inscrit
+      J->>F: afficher(grille, iteration)
+    end
+    opt limite atteinte
+      J->>J: termine = true
+    end
+    J-->>-A: true
+  end
