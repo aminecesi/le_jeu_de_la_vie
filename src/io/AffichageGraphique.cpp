@@ -15,6 +15,10 @@ void AffichageGraphique::afficher(const Grille&, int iteration) {
 
 void AffichageGraphique::lancer(Jeu& jeu) {
     const Grille& grille = jeu.getGrille();
+    // Agrandit les cases pour que la fenêtre fasse environ 800 x 600 pixels.
+    // tailleCellule_ reste le minimum (utile pour les très grandes grilles).
+    const int tailleAuto = std::min(800 / grille.getNbColonnes(), 600 / grille.getNbLignes());
+    tailleCellule_ = std::max(tailleCellule_, std::min(tailleAuto, 60));
     const unsigned largeur = static_cast<unsigned>(grille.getNbColonnes() * tailleCellule_);
     const unsigned hauteur = static_cast<unsigned>(grille.getNbLignes() * tailleCellule_);
 #if SFML_VERSION_MAJOR >= 3
@@ -64,14 +68,40 @@ void AffichageGraphique::traiterEvenement(const sf::Event& evenement) {
 }
 
 void AffichageGraphique::dessiner(const Grille& grille) {
-    fenetre_.clear(sf::Color::Black);
-    sf::RectangleShape carre(sf::Vector2f(tailleCellule_ - 1.f, tailleCellule_ - 1.f));
+    fenetre_.clear(sf::Color(20, 20, 20));  // fond gris très foncé
+    const float taille = static_cast<float>(tailleCellule_);
+    const float largeur = taille * static_cast<float>(grille.getNbColonnes());
+    const float hauteur = taille * static_cast<float>(grille.getNbLignes());
+
+    // Quadrillage : une ligne par bord de case (seulement si les cases sont assez grandes).
+    if (tailleCellule_ >= 6) {
+        sf::VertexArray lignes(sf::PrimitiveType::Lines);
+        sf::Vertex sommet;
+        sommet.color = sf::Color(55, 55, 55);
+        for (int c = 0; c <= grille.getNbColonnes(); ++c) {
+            sommet.position = sf::Vector2f(taille * static_cast<float>(c), 0.f);
+            lignes.append(sommet);
+            sommet.position = sf::Vector2f(taille * static_cast<float>(c), hauteur);
+            lignes.append(sommet);
+        }
+        for (int l = 0; l <= grille.getNbLignes(); ++l) {
+            sommet.position = sf::Vector2f(0.f, taille * static_cast<float>(l));
+            lignes.append(sommet);
+            sommet.position = sf::Vector2f(largeur, taille * static_cast<float>(l));
+            lignes.append(sommet);
+        }
+        fenetre_.draw(lignes);
+    }
+
+    // Une case : un carré un peu plus petit que la case, pour laisser voir le quadrillage.
+    const float marge = tailleCellule_ >= 6 ? 1.f : 0.f;
+    sf::RectangleShape carre(sf::Vector2f(taille - 2.f * marge, taille - 2.f * marge));
     for (int l = 0; l < grille.getNbLignes(); ++l) {
         for (int c = 0; c < grille.getNbColonnes(); ++c) {
             const Cellule& cellule = grille.getCellule(l, c);
             if (!cellule.estVivante() && !cellule.estObstacle()) continue;
-            carre.setFillColor(cellule.estObstacle() ? sf::Color(128, 128, 128) : sf::Color::White);
-            carre.setPosition(sf::Vector2f(static_cast<float>(c * tailleCellule_), static_cast<float>(l * tailleCellule_)));
+            carre.setFillColor(cellule.estObstacle() ? sf::Color(128, 128, 128) : sf::Color::White);  // obstacle gris, vivante blanche
+            carre.setPosition(sf::Vector2f(taille * static_cast<float>(c) + marge, taille * static_cast<float>(l) + marge));
             fenetre_.draw(carre);
         }
     }
