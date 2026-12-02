@@ -1,0 +1,31 @@
+sequenceDiagram
+  participant M as main()
+  participant J as jeu : Jeu
+  participant C as console : AffichageConsole
+  participant A as graphique : AffichageGraphique
+  participant W as fenetre : sf::RenderWindow
+  actor U as Utilisateur
+  alt mode console
+    M->>+J: executer()
+    J->>C: afficher(grille, 0) : écrit 0.txt
+    loop tant que iterer() renvoie true (séquence 2)
+      J->>C: afficher(grille, k) : écrit k.txt
+    end
+    J-->>-M: grille stable ou n atteint
+  else mode graphique
+    M->>+A: lancer(jeu)
+    A->>W: create(), setFramerateLimit(60)
+    loop fenetre.isOpen()
+      U-)W: touche ou fermeture
+      A->>W: pollEvent()
+      A->>A: traiterEvenement() : fermer, ↑ ↓ délai, Espace pause
+      opt !enPause et !estTermine() et délai écoulé
+        A->>+J: iterer() (séquence 2)
+        J->>A: afficher(grille, k) : titre de la fenêtre
+        J-->>-A: true / false
+        A->>A: horloge.restart()
+      end
+      A->>W: dessiner : clear(), draw(), display()
+    end
+    A-->>-M: fenêtre fermée
+  end

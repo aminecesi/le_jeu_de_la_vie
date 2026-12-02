@@ -1,0 +1,119 @@
+classDiagram
+  direction TB
+  class Jeu {
+    -grille : Grille
+    -regle : unique_ptr~Regle~
+    -affichages : vector~Affichage*~
+    -iterationMax : int
+    -iteration : int
+    -termine : bool
+    +Jeu(grille, regle, iterationMax)
+    +ajouterAffichage(a : Affichage)
+    +iterer() bool
+    +executer()
+    +estTermine() bool
+    +getIteration() int
+    +getGrille() Grille
+    -afficher()
+  }
+  class Grille {
+    -nbLignes : int
+    -nbColonnes : int
+    -torique : bool
+    -cellules : vector~Cellule~
+    +Grille(nbLignes, nbColonnes, torique)
+    +getNbLignes() int
+    +getNbColonnes() int
+    +estTorique() bool
+    +getCellule(l, c) Cellule
+    +compterVoisinesVivantes(l, c) int
+    +evoluer(regle : Regle) bool
+    -indice(l, c) int
+  }
+  class Cellule {
+    -etat : const EtatCellule* partagé
+    -prochainEtat : const EtatCellule* partagé
+    -obstacle : bool
+    +Cellule()
+    +estVivante() bool
+    +estObstacle() bool
+    +setEtat(e : EtatCellule)
+    +setObstacle(b : bool)
+    +calculerProchainEtat(regle, n : int)
+    +appliquerProchainEtat() bool
+  }
+  class EtatCellule {
+    <<abstract>>
+    +estVivante()* bool
+    +evoluer(regle, n : int)* EtatCellule
+  }
+  class EtatVivant {
+    +instance()$ EtatVivant
+    +estVivante() bool
+    +evoluer(regle, n) EtatCellule
+  }
+  class EtatMort {
+    +instance()$ EtatMort
+    +estVivante() bool
+    +evoluer(regle, n) EtatCellule
+  }
+  class Regle {
+    <<abstract>>
+    +nait(n : int)* bool
+    +survit(n : int)* bool
+  }
+  class RegleConway {
+    +nait(n) bool
+    +survit(n) bool
+  }
+  class Affichage {
+    <<abstract>>
+    +afficher(grille : Grille, iteration : int)*
+  }
+  class AffichageConsole {
+    -dossierSortie : string
+    +AffichageConsole(dossierSortie)
+    +afficher(grille, iteration)
+  }
+  class AffichageGraphique {
+    -fenetre : sf::RenderWindow
+    -horloge : sf::Clock
+    -tailleCellule : int
+    -delaiMs : int
+    -enPause : bool
+    +AffichageGraphique(tailleCellule, delaiMs)
+    +afficher(grille, iteration)
+    +lancer(jeu : Jeu)
+    -traiterEvenement(e : sf::Event)
+    -dessiner(grille : Grille)
+  }
+  class LecteurFichier {
+    +lire(chemin : string, torique : bool) Grille
+  }
+
+  Jeu "1" *-- "1" Grille : possède
+  Jeu "1" *-- "1" Regle : applique
+  Jeu "1" o-- "0..*" Affichage : notifie
+  Grille "1" *-- "1..*" Cellule : contient
+  Cellule --> "1" EtatCellule : état courant
+  EtatCellule <|-- EtatVivant
+  EtatCellule <|-- EtatMort
+  EtatCellule ..> Regle : utilise
+  Regle <|-- RegleConway
+  Affichage <|-- AffichageConsole
+  Affichage <|-- AffichageGraphique
+  AffichageGraphique ..> Jeu : pilote
+  LecteurFichier ..> Grille : crée
+
+  style Jeu fill:#E8EFFB,stroke:#2B4C8C,stroke-width:1.5px
+  style Grille fill:#E8EFFB,stroke:#2B4C8C,stroke-width:1.5px
+  style Cellule fill:#E8EFFB,stroke:#2B4C8C,stroke-width:1.5px
+  style EtatCellule fill:#E8EFFB,stroke:#2B4C8C,stroke-width:1.5px
+  style EtatVivant fill:#E8EFFB,stroke:#2B4C8C,stroke-width:1.5px
+  style EtatMort fill:#E8EFFB,stroke:#2B4C8C,stroke-width:1.5px
+  style Regle fill:#E8EFFB,stroke:#2B4C8C,stroke-width:1.5px
+  style RegleConway fill:#E8EFFB,stroke:#2B4C8C,stroke-width:1.5px
+  style Affichage fill:#E8EFFB,stroke:#2B4C8C,stroke-width:1.5px
+  style AffichageConsole fill:#E7F4E4,stroke:#2E6B2E,stroke-width:1.5px
+  style AffichageGraphique fill:#E7F4E4,stroke:#2E6B2E,stroke-width:1.5px
+  style LecteurFichier fill:#E7F4E4,stroke:#2E6B2E,stroke-width:1.5px

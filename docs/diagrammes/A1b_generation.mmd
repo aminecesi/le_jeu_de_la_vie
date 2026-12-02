@@ -1,0 +1,11 @@
+flowchart TB
+  CS((" ")) --> P1("Grille · phase 1 : pour chaque cellule,<br/>compter ses n voisines vivantes<br/>(bords bornés ou toriques)<br/>puis mémoriser son prochain état :<br/>• obstacle : inchangé<br/>• vivante : vit si n = 2 ou 3 (survit)<br/>• morte : naît si n = 3 (nait)")
+  P1 --> P2("Grille · phase 2 : appliquer<br/>tous les prochains états")
+  P2 --> DS{" "}
+  DS -- "[aucun<br/>changement]" --> ST("Jeu · termine<br/>(grille stable)")
+  DS -- "[au moins un<br/>changement]" --> INC("Jeu · ++iteration,<br/>prévenir les affichages,<br/>terminer si n atteint")
+  ST --> CF(((" ")))
+  INC --> CF2(((" ")))
+  style CS fill:#222,stroke:#222
+  classDef fin fill:#222,stroke:#fff,stroke-width:4px
+  class CF,CF2 fin
