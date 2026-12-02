@@ -1,6 +1,6 @@
-# Guide : choix de conception et branchement
+# Guide : choix de conception
 
-Ce guide explique pourquoi chaque classe existe et montre à Thibault comment brancher sa partie.
+Ce guide explique simplement pourquoi chaque classe existe et comment les deux parties du projet s'assemblent. Le détail complet (diagrammes, justification, tests) est dans le [dossier de conception](Projet_POO_Groupe_5.docx) ; les diagrammes sont dans [`diagrammes/`](diagrammes/README.md).
 
 ## 1. Une phrase par classe
 
@@ -12,6 +12,9 @@ Ce guide explique pourquoi chaque classe existe et montre à Thibault comment br
 | `Grille` | Stocker les cellules, compter les voisines (bornée ou torique), calculer une génération |
 | `Jeu` | Enchaîner les itérations, prévenir les affichages, décider de l'arrêt |
 | `Affichage` | Classe abstraite : ce que la console et SFML doivent fournir |
+| `AffichageConsole` | Écrire chaque génération dans `<fichier>_out/<k>.txt` |
+| `AffichageGraphique` | Afficher la grille dans une fenêtre SFML et régler la cadence du jeu |
+| `LecteurFichier` | Lire et valider le fichier d'entrée, construire la grille |
 
 ## 2. Les choix POO
 
@@ -41,72 +44,24 @@ Aucun fichier de `src/modele/` n'inclut SFML ni `<fstream>`. Le `Jeu` ne connaî
 
 ### Robustesse
 
-Dimensions nulles ou négatives et jeu sans règle : `std::invalid_argument`. Case hors de la grille : `std::out_of_range`. Le `main` n'a qu'à faire un `try / catch (const std::exception&)`.
+Dimensions nulles ou négatives et jeu sans règle : `std::invalid_argument`. Case hors de la grille : `std::out_of_range`. Fichier d'entrée absent ou mal formé (6 cas : fichier introuvable, en-tête invalide, ligne manquante, mauvais nombre de valeurs, valeur hors de 0..3, contenu en trop) : `std::runtime_error` avec le numéro de ligne. Le `main` fait un seul `try / catch (const std::exception&)`, affiche le message et renvoie 1.
 
 ## 3. Tests unitaires
 
 `verifierGrilleApresIterations(initiale, attendue, nbIterations)` (dans `tests/TestsUnitaires.h`) est la fonction demandée par l'énoncé. Les 14 tests couvrent : bloc stable, clignotant, planeur de l'énoncé, planeur qui s'écrase sur le bord (stable à l'itération 11), naissance, isolement, voisinage torique, planeur qui fait le tour d'un tore 5 x 5 en 20 itérations, obstacles, les deux conditions d'arrêt, une autre règle, robustesse.
 
-## 4. Branchement pour Thibault
+## 4. Entrées / sorties et assemblage
 
-### LecteurFichier
+Les trois classes de `src/io/` se branchent sur le modèle uniquement par ses méthodes publiques (séquences 1 et 3 dans [`diagrammes/`](diagrammes/README.md)).
 
-```cpp
-Grille grille(nbLignes, nbColonnes, torique);
-Cellule& cellule = grille.getCellule(l, c);
-if (chiffre == 1 || chiffre == 3) cellule.setEtat(EtatVivant::instance());
-cellule.setObstacle(chiffre == 2 || chiffre == 3);
-```
-
-### AffichageConsole
-
-```cpp
-class AffichageConsole : public Affichage {
-public:
-    explicit AffichageConsole(std::string dossier) : dossierSortie_(std::move(dossier)) {}
-
-    void afficher(const Grille& grille, int iteration) override {
-        std::ofstream sortie(dossierSortie_ + "/" + std::to_string(iteration) + ".txt");
-        sortie << grille.getNbLignes() << ' ' << grille.getNbColonnes() << '\n';
-        for (int l = 0; l < grille.getNbLignes(); ++l) {
-            for (int c = 0; c < grille.getNbColonnes(); ++c) {
-                const Cellule& cel = grille.getCellule(l, c);
-                sortie << (cel.estObstacle() ? 2 : 0) + (cel.estVivante() ? 1 : 0)
-                       << (c + 1 < grille.getNbColonnes() ? ' ' : '\n');
-            }
-        }
-    }
-
-private:
-    std::string dossierSortie_;
-};
-
-// Dans le main :
-std::filesystem::create_directories(nom + "_out");
-Jeu jeu(std::move(grille), std::make_unique<RegleConway>(), nbIterations);
-AffichageConsole console(nom + "_out");
-jeu.ajouterAffichage(console);
-jeu.executer();   // écrit 0.txt (état initial), 1.txt, 2.txt...
-```
-
-### AffichageGraphique
-
-```cpp
-Jeu jeu(std::move(grille), std::make_unique<RegleConway>(), 0);   // 0 = pas de limite
-sf::Clock horloge;
-while (fenetre.isOpen()) {
-    // ... événements (touches pour changer delaiMs) ...
-    if (horloge.getElapsedTime().asMilliseconds() >= delaiMs) {
-        jeu.iterer();
-        horloge.restart();
-    }
-    // dessiner chaque case : jeu.getGrille().getCellule(l, c).estVivante() / estObstacle()
-}
-```
+- **`LecteurFichier::lire(chemin, torique)`** lit le fichier ligne par ligne (`std::getline` puis `std::istringstream`), crée la `Grille`, puis initialise chaque case : `setEtat(EtatVivant::instance())` si le chiffre vaut 1 ou 3, `setObstacle(true)` s'il vaut 2 ou 3.
+- **`AffichageConsole`** hérite d'`Affichage` ; `afficher(grille, k)` écrit `k.txt` au format du fichier d'entrée, donc chaque sortie peut être relue comme entrée.
+- **`AffichageGraphique`** hérite d'`Affichage` ; `lancer(jeu)` contient la boucle du squelette SFML : traiter les événements (↑ ↓ changent le délai, Espace met en pause), appeler `jeu.iterer()` quand le délai mesuré par une `sf::Clock` est écoulé, puis dessiner. `afficher()` met à jour le titre de la fenêtre.
+- **`main.cpp`** analyse les arguments, crée `Jeu(std::move(grille), std::make_unique<RegleConway>(), n)`, inscrit l'affichage du mode choisi, puis appelle `jeu.executer()` (console) ou `graphique.lancer(jeu)` (graphique). Avec `--tests`, il lance les tests unitaires.
 
 ### Compilation
 
-La logique compile sans avertissement en C++17 avec `g++ -Wall -Wextra -Wpedantic -Werror`. Le Makefile final doit compiler tous les `.cpp` de `src/modele/` (et pas `tests/main_tests.cpp` s'il y a déjà un `main`).
+Tout compile sans avertissement en C++17 avec `g++ -Wall -Wextra -Wpedantic -Werror`. `make` produit `./jeu_de_la_vie` (avec SFML) ; `make tests` compile et lance les tests seuls, sans SFML. Le mode graphique n'est compilé que si `AVEC_SFML` est défini (le Makefile le fait).
 
 ## 5. Si le jury pousse
 
