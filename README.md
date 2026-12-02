@@ -1,34 +1,68 @@
-# Jeu de la vie (POO, C++)
+# Jeu de la vie – Projet POO (C++17, SFML)
 
-Automate cellulaire de John Conway, implémenté en C++17 orienté objet.
-Deux modes : console (écriture de chaque itération dans `<fichier>_out/`) et graphique (SFML).
+Automate cellulaire de John Conway, implémenté en C++17 orienté objet par le groupe 5
+(Amine Khenissi, Thibault Fernandez), CESI CP A2, 2026-2027.
 
-> Ce README couvre la **partie logique** (états, cellules, règles, grille, jeu, tests, bonus).
-> Les sections marquées *(Thibault)* sont à compléter avec la lecture du fichier, le mode console, le mode SFML et le Makefile final.
+Deux modes : **console** (chaque itération est écrite dans `<fichier>_out/`) et **graphique** (fenêtre SFML à vitesse réglable).
+
+## Documentation
+
+| Document | Contenu |
+|---|---|
+| [`docs/Projet_POO_Groupe_5.docx`](docs/Projet_POO_Groupe_5.docx) | Dossier de conception et de réalisation : diagrammes UML, choix POO, environnement, tests |
+| [`docs/Annexe_Code_source_Groupe_5.docx`](docs/Annexe_Code_source_Groupe_5.docx) | Annexe : code source complet, Makefile et README |
+| [`docs/diagrammes/`](docs/diagrammes/README.md) | Diagrammes de classes, de séquence et d'activité (PNG, SVG, sources Mermaid) |
+| [`docs/GUIDE.md`](docs/GUIDE.md) | Choix de conception expliqués simplement, préparation de l'oral |
+
+![Diagramme de classes](docs/diagrammes/C1_classes.png)
 
 ## Arborescence
 
 ```
-src/modele/        logique du jeu, sans aucune dépendance à SFML ni aux fichiers
-  EtatCellule.*      hiérarchie des états : EtatCellule, EtatVivant, EtatMort
-  Regle.h            hiérarchie des règles : Regle, RegleConway
-  Cellule.*          une case de la grille (état, prochain état, obstacle)
-  Grille.*           ensemble des cellules + calcul d'une génération (bornée ou torique)
-  Affichage.h        classe abstraite de branchement pour la console et SFML
-  Jeu.*              boucle d'itérations et condition d'arrêt
-tests/             tests unitaires (grille attendue après n itérations)
-docs/              diagramme de classes (PNG, SVG, Mermaid) et guide
+src/modele/   logique du jeu, sans aucune dépendance à SFML ni aux fichiers
+  EtatCellule.*   hiérarchie des états : EtatCellule, EtatVivant, EtatMort
+  Regle.h         hiérarchie des règles : Regle, RegleConway
+  Cellule.*       une case de la grille (état, prochain état, obstacle)
+  Grille.*        ensemble des cellules + calcul d'une génération (bornée ou torique)
+  Affichage.h     classe abstraite de branchement pour la console et SFML
+  Jeu.*           boucle d'itérations et condition d'arrêt
+src/io/       entrées / sorties
+  LecteurFichier.*      lecture et validation du fichier d'entrée
+  AffichageConsole.*    écriture de <fichier>_out/<k>.txt
+  AffichageGraphique.*  fenêtre SFML (seule classe qui dépend de SFML)
+src/main.cpp  point d'entrée : arguments, création des objets, gestion des erreurs
+tests/        tests unitaires (grille attendue après n itérations)
+docs/         dossier de conception, annexe code, diagrammes UML, guide
+exemples/     fichiers d'entrée d'exemple (planeur.txt)
 ```
 
-## Compiler et lancer les tests
+## Compiler
 
-Prérequis : un compilateur C++17 (g++ ≥ 9 ou clang++ ≥ 10).
+Prérequis : g++ ≥ 9 (C++17), make, SFML 2.5 ou 2.6 (`sudo apt-get install libsfml-dev`).
 
-```bash
-make tests          # compile puis exécute ./tests_unitaires
+```
+make            # programme complet : ./jeu_de_la_vie
+make tests      # tests unitaires seuls (sans SFML) : 14/14 tests reussis
 ```
 
-Sortie attendue : `14/14 tests reussis` (code de retour 0).
+## Utilisation
+
+```
+./jeu_de_la_vie <fichier> console <n> [--torique]    # n >= 1 itérations au maximum
+./jeu_de_la_vie <fichier> graphique [n] [--torique]  # n = 0 ou absent : pas de limite
+./jeu_de_la_vie --tests                              # lance les 14 tests unitaires
+```
+
+Mode console : le dossier `<nom du fichier sans extension>_out/` reçoit `0.txt` (état initial),
+puis `1.txt`, `2.txt`… au format du fichier d'entrée. La simulation s'arrête quand la grille
+n'évolue plus ou après `n` itérations. Exemple : `./jeu_de_la_vie exemples/planeur.txt console 20`
+écrit `0.txt` à `11.txt`, car le planeur devient un bloc stable contre le bord à l'itération 11.
+
+Mode graphique : la simulation démarre à l'ouverture de la fenêtre. ↑ accélère, ↓ ralentit,
+Espace met en pause. Les cellules vivantes sont blanches, les obstacles gris.
+
+Code de retour : 0 si tout s'est bien passé, 1 en cas d'erreur (message sur la sortie d'erreur)
+ou de test échoué.
 
 ## Format du fichier d'entrée
 
@@ -41,40 +75,17 @@ Sortie attendue : `14/14 tests reussis` (code de retour 0).
 0 0 0 0 0 0 0 0 0 0
 ```
 
-Première ligne : nombre de lignes puis nombre de colonnes. Ensuite une matrice de chiffres :
-
-| Chiffre | Case | Remarque |
-|---|---|---|
-| `0` | morte | énoncé |
-| `1` | vivante | énoncé |
-| `2` | obstacle mort | bonus, ne change jamais |
-| `3` | obstacle vivant | bonus, ne change jamais, compte comme voisine vivante |
-
-Un fichier qui n'utilise que `0` et `1` fonctionne exactement comme dans l'énoncé.
-
-## Utilisation *(Thibault)*
-
-```bash
-./main <fichier_entree> [options]      # à compléter : mode console / graphique, nb d'itérations, torique...
-```
+Première ligne : nombre de lignes puis nombre de colonnes. Ensuite, une ligne de la matrice
+par ligne de la grille : 0 morte, 1 vivante (énoncé), 2 obstacle mort, 3 obstacle vivant (bonus).
+Un fichier qui n'utilise que 0 et 1 fonctionne exactement comme dans l'énoncé.
 
 ## Règles du jeu
 
 - Une cellule morte avec exactement 3 voisines vivantes devient vivante.
 - Une cellule vivante avec 2 ou 3 voisines vivantes reste vivante, sinon elle meurt.
 
-La simulation s'arrête quand la grille n'évolue plus, ou après le nombre maximal d'itérations (`0` = pas de limite, pour le mode graphique). Quand la grille est stable, aucune itération supplémentaire n'est produite, donc pas de fichier en double dans `_out`.
-
 ## Extensions réalisées
 
-- **Grille torique** : `Grille(nbLignes, nbColonnes, true)`, les bords opposés se touchent.
-- **Cellules obstacles** : `Cellule::setObstacle(true)`, chiffres `2` et `3` dans le fichier. Une cellule obstacle garde toujours son état.
-- **Changement de règle** : il suffit d'écrire une classe fille de `Regle` ; les tests en montrent une (HighLife) sans modifier le moteur.
-
-## Conception
-
-![Diagramme de classes](docs/diagramme-classes.png)
-
-- Diagramme de classes : [PNG](docs/diagramme-classes.png), [SVG](docs/diagramme-classes.svg), source [Mermaid](docs/diagramme-classes.mmd), et le [tableau des relations](docs/diagramme-classes.md).
-- Choix de conception et branchement de la partie console / SFML : [docs/GUIDE.md](docs/GUIDE.md).
-- Diagrammes de séquence et d'activité : *(Thibault)*.
+- Grille torique : option `--torique` (les bords opposés se touchent).
+- Cellules obstacles : chiffres 2 et 3 ; une cellule obstacle garde toujours son état.
+- Changement de règle : il suffit d'écrire une classe fille de `Regle` (les tests en montrent une, HighLife).
