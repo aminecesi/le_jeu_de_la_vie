@@ -1,7 +1,7 @@
 # Jeu de la vie – Projet POO (C++17, SFML)
 
 Automate cellulaire de John Conway, implémenté en C++17 orienté objet par le groupe 5
-(Amine Khenissi, Thibault Fernandez), CESI CP A2, 2026-2027.
+(Amine Khenissi, Thibault Fernandez, Emirkan Yilmaz), CESI CP A2, 2026-2027.
 
 Deux modes : **console** (chaque itération est écrite dans `<fichier>_out/`) et **graphique** (fenêtre SFML à vitesse réglable).
 
